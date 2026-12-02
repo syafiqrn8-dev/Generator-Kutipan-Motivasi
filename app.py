@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import html
 import random
+import zlib
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote as urlquote
 
@@ -21,6 +22,18 @@ try:
 except ImportError as e:  # modul/paket tidak ditemukan -> tombol PDF dinonaktifkan
     buat_pdf_favorit = None
     GALAT_PDF = str(e)
+
+try:
+    from png_kutipan import DAFTAR_GAYA, buat_png_kutipan
+except ImportError:  # png_kutipan.py tidak ada di folder -> tombol PNG dinonaktifkan
+    DAFTAR_GAYA = []
+    buat_png_kutipan = None
+
+# Pilihan gaya PNG: "Sesuai tempelan" memakai warna sticky yang sama dengan di halaman Favorit
+SESUAI = "Sesuai tempelan"
+GAYA_PILIHAN = [SESUAI] + DAFTAR_GAYA
+NAMA_STICKY = ["Sticky kuning", "Sticky pink",
+               "Sticky hijau", "Sticky biru"]  # urutan = STICKY_WARNA
 
 # ----------------------------------------------------------------------------
 # KONFIGURASI
@@ -42,10 +55,12 @@ BULAN = [
 ]
 HALAMAN = ["Kutipan", "Misi", "Favorit", "Tentang"]
 
+
 # ----------------------------------------------------------------------------
 # DATA KUTIPAN  (kategori, teks, sumber)
 # ----------------------------------------------------------------------------
-TIM = "Tim Catatan Semangat"
+# Kredit untuk kutipan tulisan orisinal (bukan kutipan tokoh). Boleh diganti sesuai keinginan.
+TIM = "Catatan Semangat"
 QUOTES: list[tuple[str, str, str]] = [
     # --- Semangat ---
     ("Semangat", "Mulai saja dulu. Rapi dan sempurna bisa menyusul di perjalanan.", TIM),
@@ -54,6 +69,20 @@ QUOTES: list[tuple[str, str, str]] = [
     ("Semangat", "Rajin pangkal pandai.", "Peribahasa"),
     ("Semangat", "Setiap ahli pernah menjadi pemula yang bingung di depan halaman pertama.", TIM),
     ("Semangat", "Belajar itu bukan lomba cepat-cepatan. Yang penting, kamu terus berjalan.", TIM),
+    ("Semangat", "Hari ini mungkin belum sempurna, tapi kamu hadir. Itu sudah modal yang cukup.", TIM),
+    ("Semangat", "Mimpi besar dimulai dari meja belajar yang kecil.", TIM),
+    ("Semangat", "Sekali merengkuh dayung, dua tiga pulau terlampaui.", "Peribahasa"),
+    ("Semangat", "Yang kamu pelajari hari ini adalah hadiah untuk dirimu di masa depan.", TIM),
+    ("Semangat", "Jangan tunggu mood datang. Mulai dulu, biasanya mood menyusul.", TIM),
+    ("Semangat", "Kamu lebih mampu daripada yang kamu bayangkan saat sedang lelah.", TIM),
+    ("Semangat", "Belajar di waktu kecil bagai mengukir di atas batu, belajar sesudah dewasa bagai menulis di atas air.", "Peribahasa"),
+    ("Semangat", "Setiap soal yang kamu kerjakan adalah satu langkah lebih dekat ke tujuanmu.", TIM),
+    ("Semangat", "Jangan bandingkan bab satu ceritamu dengan bab sepuluh milik orang lain.", TIM),
+    ("Semangat", "Rasa ingin tahu adalah bahan bakar paling murah dan paling tahan lama.", TIM),
+    ("Semangat", "Cukup lakukan yang bisa kamu lakukan hari ini. Besok, kamu akan berterima kasih.", TIM),
+    ("Semangat", "Percaya diri tumbuh dari bukti kecil: tugas selesai, soal terjawab, halaman terbaca.", TIM),
+    ("Semangat", "Alah bisa karena biasa.", "Peribahasa"),
+    ("Semangat", "Kamu belajar bukan karena harus, tapi karena kamu layak punya pilihan yang lebih luas.", TIM),
     # --- Fokus ---
     ("Fokus", "Matikan notifikasi, nyalakan rasa penasaran.", TIM),
     ("Fokus", "Fokus 25 menit hari ini, lalu lihat seberapa jauh kamu melangkah.", TIM),
@@ -61,6 +90,20 @@ QUOTES: list[tuple[str, str, str]] = [
     ("Fokus", "Otak bukan mesin multitasking. Beri ia satu hal untuk dikerjakan dengan baik.", TIM),
     ("Fokus", "Ponsel boleh dibalik, cita-cita jangan ikut terbalik.", TIM),
     ("Fokus", "Perhatianmu adalah hadiah terbaik yang bisa kamu berikan pada dirimu sendiri.", TIM),
+    ("Fokus", "Taruh HP di seberang ruangan, bawa pikiranmu ke halaman di depanmu.", TIM),
+    ("Fokus", "Satu jam yang fokus mengalahkan tiga jam yang setengah hati.", TIM),
+    ("Fokus", "Tulis dulu apa yang mau diselesaikan, lalu kerjakan satu per satu.", TIM),
+    ("Fokus", "Kerjakan bagian tersulit saat energimu masih penuh.", TIM),
+    ("Fokus", "Rapikan meja, rapikan pikiran. Belajar jadi terasa lebih ringan.", TIM),
+    ("Fokus", "Distraksi itu pintar, tapi tekadmu lebih keras kepala.", TIM),
+    ("Fokus", "Pecah tugas besar menjadi potongan kecil, lalu selesaikan satu potong setiap kali.", TIM),
+    ("Fokus", "Fokus bukan soal tidak pernah terganggu, tapi soal cepat kembali.", TIM),
+    ("Fokus", "Dua puluh lima menit tanpa gangguan bisa mengubah seluruh harimu.", TIM),
+    ("Fokus", "Pikiran yang tenang menangkap lebih banyak daripada pikiran yang sibuk.", TIM),
+    ("Fokus", "Jangan menunggu suasana sempurna. Fokus bisa dilatih di tempat yang biasa saja.", TIM),
+    ("Fokus", "Satu per satu, pelan tapi pasti, begitulah gunungan tugas diselesaikan.", TIM),
+    ("Fokus", "Tentukan satu hal terpenting hari ini, lalu lindungi waktunya.", TIM),
+    ("Fokus", "Catat gangguan yang muncul, tunda sampai jam istirahat, dan lanjutkan belajarmu.", TIM),
     # --- Ketekunan ---
     ("Ketekunan", "Sedikit demi sedikit, lama-lama menjadi bukit.", "Peribahasa"),
     ("Ketekunan", "Berakit-rakit ke hulu, berenang-renang ke tepian. Bersakit-sakit dahulu, bersenang-senang kemudian.", "Pantun lama"),
@@ -68,6 +111,20 @@ QUOTES: list[tuple[str, str, str]] = [
     ("Ketekunan", "Kegagalan bukan akhir cerita, hanya tikungan di bab yang sedang kamu tulis.", TIM),
     ("Ketekunan", "Konsistensi kecil mengalahkan semangat besar yang cuma datang sebulan sekali.", TIM),
     ("Ketekunan", "Tidak apa-apa melangkah pelan, asal tidak berhenti.", TIM),
+    ("Ketekunan", "Tak ada rotan, akar pun jadi.", "Peribahasa"),
+    ("Ketekunan", "Jatuh tujuh kali, bangkit delapan kali.", "Pepatah Jepang"),
+    ("Ketekunan", "Bukan seberapa cepat kamu sampai, tapi seberapa pantang menyerahnya kamu di jalan.", TIM),
+    ("Ketekunan", "Hasil besar adalah tumpukan hari-hari biasa yang kamu selesaikan dengan baik.", TIM),
+    ("Ketekunan", "Kamu tidak gagal, kamu sedang mengumpulkan cara yang belum berhasil.", TIM),
+    ("Ketekunan", "Ulangi sampai paham. Tidak ada nilai tambah untuk yang paling cepat mengerti.", TIM),
+    ("Ketekunan", "Pohon yang kuat tumbuh pelan dengan akar yang dalam.", TIM),
+    ("Ketekunan", "Rasa capek adalah tanda kamu sedang bertumbuh, bukan tanda kamu harus berhenti.", TIM),
+    ("Ketekunan", "Lakukan lagi, sedikit lebih baik dari kemarin.", TIM),
+    ("Ketekunan", "Setiap kali kamu bertahan, otot ketekunanmu bertambah kuat.", TIM),
+    ("Ketekunan", "Yang membedakan adalah mereka yang tetap duduk di meja belajar saat tidak ada yang melihat.", TIM),
+    ("Ketekunan", "Bukit setinggi apa pun didaki dengan cara yang sama: satu langkah demi satu langkah.", TIM),
+    ("Ketekunan", "Orang berhasil bukan yang tak pernah salah, melainkan yang tak berhenti belajar dari salahnya.", TIM),
+    ("Ketekunan", "Jangan berhenti karena lambat, berhentilah hanya setelah sampai.", TIM),
     # --- Ujian ---
     ("Ujian", "Ujian bukan untuk menakutimu, tapi untuk menunjukkan apa yang sudah kamu pelajari.", TIM),
     ("Ujian", "Belajar sedikit tiap hari lebih ampuh daripada begadang semalam.", TIM),
@@ -75,6 +132,20 @@ QUOTES: list[tuple[str, str, str]] = [
     ("Ujian", "Nilai adalah potret sesaat. Ilmu adalah koleksi seumur hidup.", TIM),
     ("Ujian", "Salah di latihan itu murah, salah di ujian itu mahal. Jadi, perbanyak latihan.", TIM),
     ("Ujian", "Kamu sudah sejauh ini. Satu ujian lagi tidak akan menghentikanmu.", TIM),
+    ("Ujian", "Malam sebelum ujian, tidur lebih berguna daripada membaca ulang semuanya.", TIM),
+    ("Ujian", "Jawab dulu soal yang kamu yakini, lalu kembali ke yang sulit.", TIM),
+    ("Ujian", "Gugup itu wajar. Artinya kamu peduli pada hasilmu.", TIM),
+    ("Ujian", "Kamu tidak perlu tahu semuanya, cukup tahu cara berpikir untuk menyelesaikannya.", TIM),
+    ("Ujian", "Latihan soal adalah gladi resik terbaik sebelum hari H.", TIM),
+    ("Ujian", "Ujian hanya mengukur satu hari. Usahamu selama berminggu-minggu tidak hilang karenanya.", TIM),
+    ("Ujian", "Sarapan, bawa pensil cadangan, tarik napas. Kamu siap.", TIM),
+    ("Ujian", "Kalau lupa, tenang dulu. Jawabannya sering muncul setelah satu napas dalam.", TIM),
+    ("Ujian", "Nilai yang kurang bagus bukan vonis, hanya petunjuk bagian mana yang perlu dipelajari lagi.", TIM),
+    ("Ujian", "Bangga pada usahamu, apa pun angka yang tertulis di kertas.", TIM),
+    ("Ujian", "Rangkum pelajaran dengan kata-katamu sendiri. Kalau bisa menjelaskan, berarti sudah paham.", TIM),
+    ("Ujian", "Persiapan terbaik adalah rutinitas kecil yang kamu jaga jauh sebelum ujian tiba.", TIM),
+    ("Ujian", "Hasil ujian bisa diperbaiki, pelajaran dari kesalahan tidak akan sia-sia.", TIM),
+    ("Ujian", "Hadapi ujian seperti menjawab pertanyaan teman: tenang, jujur, dan sebisamu.", TIM),
     # --- Istirahat ---
     ("Istirahat", "Istirahat bukan tanda menyerah, itu cara mengisi daya untuk bab berikutnya.", TIM),
     ("Istirahat", "Minum air, regangkan badan, lalu kembali dengan kepala yang lebih jernih.", TIM),
@@ -82,9 +153,28 @@ QUOTES: list[tuple[str, str, str]] = [
     ("Istirahat", "Hari yang berat boleh ditutup dengan secangkir teh dan satu hal yang kamu syukuri.", TIM),
     ("Istirahat", "Kamu manusia, bukan baterai tanpa batas. Isi ulang dengan baik.", TIM),
     ("Istirahat", "Langkah kecil yang dilakukan dengan tenang tetap sampai juga ke tujuan.", TIM),
+    ("Istirahat", "Jalan kaki sepuluh menit bisa mengembalikan fokus yang tadi hilang.", TIM),
+    ("Istirahat", "Mata lelah butuh melihat yang jauh. Pandang keluar jendela sejenak.", TIM),
+    ("Istirahat", "Makan dengan layak. Otakmu bekerja lebih baik saat perutmu tenang.", TIM),
+    ("Istirahat", "Kamu boleh berhenti sebentar tanpa merasa bersalah.", TIM),
+    ("Istirahat", "Dengarkan lagu favoritmu, lalu kembali dengan hati yang lebih ringan.", TIM),
+    ("Istirahat", "Tidur siang singkat bisa menjadi tombol reset yang manjur.", TIM),
+    ("Istirahat", "Belajar keras dan istirahat cukup bukan dua pilihan, keduanya satu paket.", TIM),
+    ("Istirahat", "Hari libur dari belajar juga bagian dari rencana belajar.", TIM),
+    ("Istirahat", "Tarik napas empat hitungan, tahan, lalu hembuskan pelan. Ulangi tiga kali.", TIM),
+    ("Istirahat", "Bercerita pada teman itu perlu. Beban yang dibagi terasa lebih kecil.", TIM),
+    ("Istirahat", "Rawat dirimu seperti merawat sesuatu yang berharga, karena memang begitu.", TIM),
+    ("Istirahat", "Matahari pagi dan segelas air hangat adalah awal hari yang sederhana namun baik.", TIM),
+    ("Istirahat", "Lelah itu manusiawi. Yang penting kamu tahu kapan harus berhenti sejenak.", TIM),
+    ("Istirahat", "Akhiri hari dengan menulis tiga hal kecil yang berhasil kamu lakukan.", TIM),
 ]
 _URUTAN = [q[0] for q in QUOTES]
 KATEGORI = ["Semua"] + sorted(set(_URUTAN), key=_URUTAN.index)
+
+# ID stabil per kutipan (dari isi teksnya), supaya favorit di URL tetap benar walau daftar kutipan bertambah.
+ID_KUTIPAN = [format(zlib.crc32(q[1].encode("utf-8")) &
+                     0xFFFFFF, "06x") for q in QUOTES]
+INDEKS_DARI_ID = {kid: i for i, kid in enumerate(ID_KUTIPAN)}
 
 MISI = [
     "Baca satu kutipan",
@@ -147,6 +237,13 @@ BINTANG = svg_uri(
     "<path d='M20 3 L20 37 M3 20 L37 20 M8 8 L32 32 M32 8 L8 32'/></svg>"
 )
 
+HATI = svg_uri(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 56' fill='none' stroke='#2b2622' "
+    "stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'>"
+    "<path d='M30 50 C6 34 4 14 17 9 C24 6 30 11 30 17 C30 11 37 6 44 9 C57 14 54 34 30 50Z'/>"
+    "<path d='M30 3 L30 -1 M45 -2 L43 3 M16 -2 L18 3' transform='translate(0 4)'/></svg>"
+)
+
 SMILEY = svg_uri(
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>"
     "<path d='M50 4 C76 3 97 24 96 51 C95 78 75 97 49 96 C22 95 3 76 4 49 C5 23 25 5 50 4Z' fill='#f4a9c1'/>"
@@ -196,8 +293,7 @@ header[data-testid="stHeader"]{ background:transparent; }
 .quote{ font-family:var(--hand); font-weight:700; font-size:clamp(1.9rem,3.4vw,3rem); line-height:1.08; margin:1.1rem 0 .9rem; color:#2b2018; }
 .rule{ width:210px; height:5px; background:var(--ink); border-radius:3px; transform:rotate(-.6deg); margin-bottom:.9rem; }
 .src{ font-family:var(--type); font-size:.9rem; color:#3b2f25; }
-.counter{ position:absolute; right:1.6rem; bottom:1.2rem; font-family:var(--type); font-size:.78rem; border:2px solid var(--ink);
-  padding:.15rem .55rem; border-radius:4px; transform:rotate(-5deg); opacity:.8; }
+.doodle-heart{ position:absolute; right:2rem; bottom:1.3rem; width:62px; transform:rotate(-9deg); opacity:.9; pointer-events:none; }
 /* Bunga berukuran tetap di pojok kiri bawah, tidak ikut melebar saat kutipan panjang */
 .doodle-flower{ position:absolute; left:1rem; bottom:1.4rem; width:52px; height:auto; opacity:.95; pointer-events:none; }
 .sticker{ position:absolute; top:-26px; right:-18px; width:78px; z-index:4; transform:rotate(12deg); filter:drop-shadow(2px 3px 3px rgba(0,0,0,.25)); }
@@ -241,6 +337,8 @@ header[data-testid="stHeader"]{ background:transparent; }
 .stTextInput input{ background:#fff8e6; border:2px solid var(--ink); border-radius:6px; font-family:var(--body); font-size:1.1rem; color:var(--ink) !important; }
 /* Teks placeholder ("contoh: selesaikan 10 soal Matematika") */
 .stTextInput input::placeholder{ color:#8a7a68 !important; opacity:1; }
+
+.hint{ font-family:var(--type); font-size:.78rem; opacity:.8; margin-top:.5rem; }
 
 /* ---------- kotak peringatan/info ---------- */
 [data-testid="stAlert"]{ background:#fff1a8 !important; border:2px dashed var(--ink) !important; border-radius:6px !important; }
@@ -300,13 +398,34 @@ def kutipan_hari_ini() -> int:
     return random.Random(tanggal_wib().date().toordinal()).randrange(len(QUOTES))
 
 
+def favorit_dari_url() -> list[int]:
+    """Baca daftar favorit dari parameter ?fav=... pada URL (bertahan saat halaman di-refresh)."""
+    hasil: list[int] = []
+    for kid in st.query_params.get("fav", "").split("."):
+        i = INDEKS_DARI_ID.get(kid)
+        if i is not None and i not in hasil:
+            hasil.append(i)
+    return hasil
+
+
+def sinkron_url() -> None:
+    """Tulis favorit saat ini ke URL."""
+    favs: list[int] = st.session_state.favs
+    if favs:
+        st.query_params["fav"] = ".".join(ID_KUTIPAN[i] for i in favs)
+    elif "fav" in st.query_params:
+        del st.query_params["fav"]
+
+
 def init_state() -> None:
     ss = st.session_state
     ss.setdefault("qid", kutipan_hari_ini())
     ss.setdefault("mode", "Kutipan Hari Ini")
-    ss.setdefault("favs", [])
+    if "favs" not in ss:
+        ss.favs = favorit_dari_url()
     ss.setdefault("halaman", "Kutipan")
     ss.setdefault("kat_pilih", "Semua")
+    ss.setdefault("gaya_png", SESUAI)
     ss.setdefault("target", "")
     # Misi di-reset otomatis setiap ganti hari (WIB)
     hari_ini = tanggal_wib().date().isoformat()
@@ -351,15 +470,18 @@ def aksi_favorit() -> None:
         favs.remove(qid)
     else:
         favs.append(qid)
+    sinkron_url()
 
 
 def aksi_lepas(qid: int) -> None:
     if qid in st.session_state.favs:
         st.session_state.favs.remove(qid)
+    sinkron_url()
 
 
 def aksi_kosongkan() -> None:
     st.session_state.favs = []
+    sinkron_url()
 
 
 def ubah_misi(i: int, key: str) -> None:
@@ -373,6 +495,44 @@ def simpan_target(key: str) -> None:
 def reset_misi() -> None:
     st.session_state.misi = [False] * len(MISI)
     st.session_state.target = ""
+
+
+# ----------------------------------------------------------------------------
+# UNDUH PNG TRANSPARAN
+# ----------------------------------------------------------------------------
+@st.cache_data(show_spinner=False)
+def png_bytes(qid: int, gaya: str) -> bytes:
+    _, teks, sumber = QUOTES[qid]
+    return buat_png_kutipan(teks, sumber, gaya)
+
+
+def simpan_gaya(key: str) -> None:
+    st.session_state.gaya_png = st.session_state[key]
+
+
+def pilih_gaya(key: str) -> None:
+    st.selectbox(
+        "Gaya PNG (latar transparan)",
+        GAYA_PILIHAN,
+        index=GAYA_PILIHAN.index(
+            st.session_state.gaya_png) if st.session_state.gaya_png in GAYA_PILIHAN else 0,
+        key=key,
+        on_change=simpan_gaya,
+        args=(key,),
+    )
+
+
+def tombol_png(qid: int, key: str, label: str = "Unduh PNG", posisi: int = 0) -> None:
+    gaya = st.session_state.gaya_png
+    if gaya == SESUAI:  # samakan dengan warna tempelan di layar
+        gaya = NAMA_STICKY[posisi % len(NAMA_STICKY)]
+    try:
+        data = png_bytes(qid, gaya)
+    except Exception:
+        st.warning("PNG gagal dibuat.")
+        return
+    st.download_button(
+        label, data=data, file_name=f"kutipan-{qid + 1}.png", mime="image/png", key=key)
 
 
 # ----------------------------------------------------------------------------
@@ -433,7 +593,7 @@ def render_polaroid(keterangan: str | None = None) -> None:
 def render_footer() -> None:
     st.markdown(
         f'<div class="footer">Dibuat dengan Python &amp; Streamlit oleh {html.escape(NAMA_PEMBUAT)} '
-        f'&middot; {len(QUOTES)} kutipan &middot; ✎ kumpulkan semangat, bukan alasan</div>',
+        f'&middot; ✎ kumpulkan semangat, bukan alasan</div>',
         unsafe_allow_html=True,
     )
 
@@ -442,18 +602,18 @@ def render_footer() -> None:
 # HALAMAN 1: KUTIPAN
 # ----------------------------------------------------------------------------
 def render_kutipan_utama() -> None:
-    kategori, teks, sumber = QUOTES[st.session_state.qid]
+    _, teks, sumber = QUOTES[st.session_state.qid]
     st.markdown(
         h(f"""
         <div class="kraft-wrap">
           <div class="tape t1"></div>
           <div class="kraft">
             <img class="doodle-flower" src="{BUNGA}" alt="">
-            <span class="mode-tag">{html.escape(st.session_state.mode)} · {html.escape(kategori)}</span>
+            <span class="mode-tag">{html.escape(st.session_state.mode)}</span>
             <div class="quote">&ldquo;{html.escape(teks)}&rdquo;</div>
             <div class="rule"></div>
             <div class="src">&mdash; {html.escape(sumber)}</div>
-            <div class="counter">No. {st.session_state.qid + 1:02d} / {len(QUOTES)}</div>
+            <img class="doodle-heart" src="{HATI}" alt="">
           </div>
           <div class="tape t2"></div>
           <img class="sticker" src="{SMILEY}" alt="">
@@ -592,7 +752,7 @@ def halaman_favorit() -> None:
     st.markdown('<div class="section-title">Tempelan Favorit</div>',
                 unsafe_allow_html=True)
     st.markdown(
-        '<div class="section-sub">Kutipan yang kamu simpan tertempel di sini selama sesi ini berjalan.</div>',
+        '<div class="section-sub">Favoritmu tersimpan di tautan halaman ini, jadi tetap ada saat di-refresh. Simpan (bookmark) tautannya untuk membukanya lagi nanti.</div>',
         unsafe_allow_html=True,
     )
     favs: list[int] = st.session_state.favs
@@ -606,22 +766,31 @@ def halaman_favorit() -> None:
                   args=("Kutipan",), key="ke_kutipan")
         return
 
+    if buat_png_kutipan is not None:
+        gaya_kol, _ = st.columns([1, 2])
+        with gaya_kol:
+            pilih_gaya("gaya_widget_favorit")
+
     for baris in range(0, len(favs), 3):
         kolom = st.columns(3, gap="large")
         for offset, qid in enumerate(favs[baris:baris + 3]):
             pos = baris + offset
-            kategori, teks, sumber = QUOTES[qid]
+            _, teks, sumber = QUOTES[qid]
             with kolom[offset]:
                 st.markdown(
                     h(f"""
                     <div class="sticky" style="background:{STICKY_WARNA[pos % 4]};transform:rotate({STICKY_PUTAR[pos % 4]}deg)">
                       <div class="q">{html.escape(teks)}</div>
-                      <div class="s">&mdash; {html.escape(sumber)} &middot; {html.escape(kategori)}</div>
+                      <div class="s">&mdash; {html.escape(sumber)}</div>
                     </div>"""),
                     unsafe_allow_html=True,
                 )
-                st.button("Lepas", key=f"lepas_{qid}",
-                          on_click=aksi_lepas, args=(qid,))
+                tb1, tb2 = st.columns(2)
+                tb1.button(
+                    "Lepas", key=f"lepas_{qid}", on_click=aksi_lepas, args=(qid,))
+                if buat_png_kutipan is not None:
+                    with tb2:
+                        tombol_png(qid, f"png_{qid}", "PNG", pos)
 
     st.write("")
     d1, d2, d3 = st.columns(3)
@@ -633,7 +802,7 @@ def halaman_favorit() -> None:
                 "File pdf_favorit.py tidak ditemukan. Pastikan namanya persis pdf_favorit.py dan satu folder dengan app.py.")
         else:
             d1.warning(
-                "Paket reportlab belum terpasang. Jalankan: py -m pip install \"reportlab<5\" \"pillow<13\"")
+                "Paket reportlab belum terpasang. Jalankan: py -m pip install reportlab")
     else:
         try:
             d = tanggal_wib()
@@ -704,7 +873,8 @@ def halaman_tentang() -> None:
                 <li>Pilih suasana belajar (Semangat, Fokus, Ketekunan, Ujian, atau Istirahat), lalu tekan <b>Acak Kutipan</b>.</li>
                 <li>Suka dengan kutipannya? Tekan <b>Simpan ke Favorit</b>.</li>
                 <li>Buka <b>Misi</b> untuk mencentang tugas kecil dan menulis target belajarmu.</li>
-                <li>Di <b>Favorit</b>, kamu bisa melepas kutipan atau mengunduhnya sebagai file .txt.</li>
+                <li>Di <b>Favorit</b>, kamu bisa melepas kutipan atau mengunduhnya sebagai PDF atau file .txt.</li>
+                <li>Mau menempelkan kutipan di tempat lain? Di <b>Favorit</b>, tekan <b>PNG</b> pada tempelan untuk mengunduh gambar tanpa latar.</li>
               </ol>
             </div>"""),
             unsafe_allow_html=True,
@@ -749,8 +919,8 @@ def halaman_tentang() -> None:
             <div class="paper" style="background:#d3ebd9;transform:rotate(1deg)">
               <h3>Catatan</h3>
               <ul>
-                <li>Aplikasi memuat {len(QUOTES)} kutipan: peribahasa, pantun lama, dan tulisan orisinal.</li>
-                <li>Favorit, misi, dan target tersimpan selama sesi berjalan. Jika halaman di-refresh, data kembali kosong.</li>
+                <li>Aplikasi memuat {len(QUOTES)} kutipan: peribahasa, pantun lama, pepatah, dan tulisan orisinal.</li>
+                <li>Favorit tersimpan di tautan halaman, jadi tetap ada saat di-refresh (simpan tautannya agar bisa dibuka lagi). Misi dan target hanya tersimpan selama sesi dan di-reset tiap hari.</li>
               </ul>
             </div>"""),
             unsafe_allow_html=True,

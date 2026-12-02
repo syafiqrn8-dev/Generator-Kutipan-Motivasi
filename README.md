@@ -6,12 +6,13 @@ Aplikasi web berbasis **Python + Streamlit** yang menampilkan kutipan motivasi b
 
 - **Kutipan Hari Ini**: berganti otomatis tiap hari (zona waktu WIB), sama sepanjang hari.
 - **Acak Kutipan**: pilih acak, bisa difilter per suasana belajar (Semangat, Fokus, Ketekunan, Ujian, Istirahat).
+- **Unduh PNG transparan** (tanpa latar): sticky note berwarna, kertas kraft, atau teks saja (hitam/putih), siap ditempel di mana saja.
 - **Favorit**: simpan kutipan sebagai sticky note, lepas satu per satu atau kosongkan semua.
 - **Unduh Favorit** sebagai **PDF bergaya scrapbook** (sampul kraft + polaroid, lalu sticky note berwarna, 6 per halaman) atau `.txt`.
 - **4 halaman** lewat menu atas: **Kutipan**, **Misi**, **Favorit**, **Tentang**.
 - **Misi Hari Ini**: checklist 4 langkah + bar progres + target belajar pribadi (reset otomatis tiap hari).
 - **Tips belajar**: Pomodoro, active recall, tidur & air putih.
-- 30 kutipan (peribahasa + tulisan orisinal), mudah ditambah lewat list `QUOTES` di `app.py`.
+- 100 kutipan (peribahasa, pantun lama, dan tulisan orisinal), mudah ditambah lewat list `QUOTES` di `app.py`.
 
 ## Menjalankan di komputer
 
@@ -28,7 +29,8 @@ streamlit run app.py
 .
 ├── app.py
 ├── pdf_favorit.py        # pembuat PDF (reportlab)
-├── fonts/                # opsional: Caveat-Bold.ttf, Caveat-Regular.ttf, SpecialElite-Regular.ttf
+├── png_kutipan.py        # pembuat PNG transparan (Pillow)
+├── fonts/                # font untuk PNG/PDF (Crimson Text & Anonymous Pro disertakan, lisensi OFL)
 ├── requirements.txt
 ├── README.md
 └── .streamlit/
@@ -56,9 +58,15 @@ Kategori baru otomatis muncul di pilihan "suasana belajar".
 
 - Seluruh gambar (polaroid, bunga, stiker) dibuat dengan SVG inline, jadi tidak butuh file gambar.
 - Font (Caveat, Patrick Hand, Special Elite) dimuat dari Google Fonts; jika offline, tampilan memakai font bawaan.
-- Data favorit dan misi tersimpan di `st.session_state`, jadi hilang saat halaman di-refresh.
+- Favorit tersimpan di URL (`?fav=`), jadi tetap ada saat halaman di-refresh; simpan tautannya agar bisa dibuka lagi. Misi dan target hanya tersimpan selama sesi dan di-reset otomatis tiap hari.
 
 ## Font opsional untuk PDF
 
 Agar PDF memakai tulisan tangan seperti di aplikasi, unduh font dari Google Fonts (lisensi OFL) lalu taruh di folder `fonts/`:
-`Caveat-Bold.ttf`, `Caveat-Regular.ttf`, dan `SpecialElite-Regular.ttf`. Tanpa file ini, PDF tetap dibuat dengan font bawaan (Times & Courier).# Generator-Kutipan-Motivasi
+`Caveat-Bold.ttf`, `Caveat-Regular.ttf`, dan `SpecialElite-Regular.ttf`. Tanpa file ini, PDF tetap dibuat dengan font bawaan (Times & Courier).
+
+## Soal kutipan
+
+Kutipan berkredit "Catatan Semangat" adalah tulisan orisinal untuk aplikasi ini, bukan kutipan tokoh.
+Peribahasa, pantun lama, dan pepatah dicantumkan sebagai milik tradisi. Satu kutipan berlabel "Anonim"
+karena asal-usulnya tidak jelas. Ubah kredit orisinal lewat konstanta `TIM` di `app.py`.

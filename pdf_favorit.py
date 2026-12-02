@@ -185,6 +185,24 @@ def _bunga(c: canvas.Canvas, x: float, y: float, tinggi: float) -> None:
     c.restoreState()
 
 
+def _hati(c: canvas.Canvas, cx: float, cy: float, r: float) -> None:
+    """Doodle hati garis tipis berpusat di (cx, cy)."""
+    c.saveState()
+    c.translate(cx, cy)
+    c.scale(r / 20, r / 20)
+    c.setStrokeColor(INK)
+    c.setLineWidth(2.4)
+    c.setLineCap(1)
+    c.setLineJoin(1)
+    p = c.beginPath()
+    p.moveTo(0, -15)
+    p.curveTo(-27, 4, -13, 25, 0, 10)
+    p.curveTo(13, 25, 27, 4, 0, -15)
+    p.close()
+    c.drawPath(p, stroke=1, fill=0)
+    c.restoreState()
+
+
 def _bintang(c: canvas.Canvas, cx: float, cy: float, r: float) -> None:
     c.saveState()
     c.setStrokeColor(INK)
@@ -390,7 +408,7 @@ def _sampul(c: canvas.Canvas, jumlah: int, nama: str, tanggal: str, tanggal_sing
         c.drawString(-nw / 2 + 14, y, b)
         y -= ukuran * 1.15
     c.setFont(f["mesin"], 7.5)
-    c.drawRightString(nw / 2 - 12, -nh / 2 + 12, _t("- Tim Catatan Semangat"))
+    c.drawRightString(nw / 2 - 12, -nh / 2 + 12, _t("- Catatan Semangat"))
     c.restoreState()
     _selotip(c, nx - 4, ny + nh / 2 - 2, 70, -6)
     _bunga(c, 62, 90, 190)
@@ -436,7 +454,7 @@ def _fit(teks: str, font: str, lebar: float, tinggi: float, maks: float, min_: f
 
 
 def _sticky(c: canvas.Canvas, cx: float, cy: float, w: float, h: float, warna, rot: float,
-            nomor: int, kategori: str, teks: str, sumber: str) -> None:
+            _nomor: int, kategori: str, teks: str, sumber: str) -> None:
     f = _fonts()
     s = f["skala"]
     c.saveState()
@@ -464,9 +482,8 @@ def _sticky(c: canvas.Canvas, cx: float, cy: float, w: float, h: float, warna, r
     c.setFillColor(INK)
     c.setFillAlpha(0.7)
     c.setFont(f["mesin"], 7.5)
-    c.drawString(-w / 2 + 16, h / 2 - 22, _t(f"No. {nomor:02d}"))
-    c.drawRightString(w / 2 - 16, h / 2 - 22, _t(kategori.upper()))
     c.setFillAlpha(1)
+    _hati(c, w / 2 - 24, h / 2 - 19, 7)
 
     # kutipan
     lebar = w - 34
