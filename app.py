@@ -32,14 +32,12 @@ except ImportError:  # png_kutipan.py tidak ada di folder -> tombol PNG dinonakt
 # Pilihan gaya PNG: "Sesuai tempelan" memakai warna sticky yang sama dengan di halaman Favorit
 SESUAI = "Sesuai tempelan"
 GAYA_PILIHAN = [SESUAI] + DAFTAR_GAYA
-NAMA_STICKY = ["Sticky kuning", "Sticky pink",
-               "Sticky hijau", "Sticky biru"]  # urutan = STICKY_WARNA
+NAMA_STICKY = ["Sticky kuning", "Sticky pink", "Sticky hijau", "Sticky biru"]  # urutan = STICKY_WARNA
 
 # ----------------------------------------------------------------------------
 # KONFIGURASI
 # ----------------------------------------------------------------------------
-# ganti sesuai kebutuhan (tampil di footer & halaman Tentang)
-NAMA_PEMBUAT = "Syafiq Raihan Nafis"
+NAMA_PEMBUAT = "Syafiq Raihan Nafis" 
 
 st.set_page_config(
     page_title="Catatan Semangat · Kutipan Motivasi Belajar",
@@ -172,8 +170,7 @@ _URUTAN = [q[0] for q in QUOTES]
 KATEGORI = ["Semua"] + sorted(set(_URUTAN), key=_URUTAN.index)
 
 # ID stabil per kutipan (dari isi teksnya), supaya favorit di URL tetap benar walau daftar kutipan bertambah.
-ID_KUTIPAN = [format(zlib.crc32(q[1].encode("utf-8")) &
-                     0xFFFFFF, "06x") for q in QUOTES]
+ID_KUTIPAN = [format(zlib.crc32(q[1].encode("utf-8")) & 0xFFFFFF, "06x") for q in QUOTES]
 INDEKS_DARI_ID = {kid: i for i, kid in enumerate(ID_KUTIPAN)}
 
 MISI = [
@@ -192,8 +189,6 @@ TIPS = [
 # ----------------------------------------------------------------------------
 # ASET VISUAL (SVG inline, tanpa file gambar eksternal)
 # ----------------------------------------------------------------------------
-
-
 def svg_uri(svg: str) -> str:
     return "data:image/svg+xml;utf8," + urlquote(svg.strip())
 
@@ -391,8 +386,6 @@ header[data-testid="stHeader"]{ background:transparent; }
 # ----------------------------------------------------------------------------
 # LOGIKA & STATE
 # ----------------------------------------------------------------------------
-
-
 def tanggal_wib() -> datetime:
     return datetime.now(WIB)
 
@@ -439,8 +432,7 @@ def init_state() -> None:
     hari_ini = tanggal_wib().date().isoformat()
     if ss.get("misi_tanggal") != hari_ini:
         ss.misi_tanggal = hari_ini
-        ss.misi = [False] * len(MISI)
-        ss.target = ""
+        kosongkan_misi()
 
 
 def h(markup: str) -> str:
@@ -460,8 +452,7 @@ def aksi_hari_ini() -> None:
 
 def aksi_acak() -> None:
     kategori = st.session_state.kat_pilih
-    pool = [i for i, q in enumerate(
-        QUOTES) if kategori == "Semua" or q[0] == kategori]
+    pool = [i for i, q in enumerate(QUOTES) if kategori == "Semua" or q[0] == kategori]
     pilihan = [i for i in pool if i != st.session_state.qid] or pool
     st.session_state.qid = random.choice(pilihan)
     st.session_state.mode = "Kutipan Acak"
@@ -500,9 +491,26 @@ def simpan_target(key: str) -> None:
     st.session_state.target = st.session_state[key].strip()
 
 
+def kosongkan_misi() -> None:
+    """Kosongkan misi dan target, termasuk status kotak centang dan kolom teks di layar.
+
+    Widget Streamlit yang punya key menyimpan statusnya sendiri, jadi mengubah
+    st.session_state.misi saja tidak cukup: key widgetnya harus ikut di-reset.
+    """
+    ss = st.session_state
+    ss.misi = [False] * len(MISI)
+    ss.target = ""
+    for prefix in ("home_misi", "page_misi"):
+        for i in range(len(MISI)):
+            key = f"{prefix}_{i}"
+            if key in ss:
+                ss[key] = False
+    if "target_widget" in ss:
+        ss["target_widget"] = ""
+
+
 def reset_misi() -> None:
-    st.session_state.misi = [False] * len(MISI)
-    st.session_state.target = ""
+    kosongkan_misi()
 
 
 # ----------------------------------------------------------------------------
@@ -522,8 +530,7 @@ def pilih_gaya(key: str) -> None:
     st.selectbox(
         "Gaya PNG (latar transparan)",
         GAYA_PILIHAN,
-        index=GAYA_PILIHAN.index(
-            st.session_state.gaya_png) if st.session_state.gaya_png in GAYA_PILIHAN else 0,
+        index=GAYA_PILIHAN.index(st.session_state.gaya_png) if st.session_state.gaya_png in GAYA_PILIHAN else 0,
         key=key,
         on_change=simpan_gaya,
         args=(key,),
@@ -539,8 +546,7 @@ def tombol_png(qid: int, key: str, label: str = "Unduh PNG", posisi: int = 0) ->
     except Exception:
         st.warning("PNG gagal dibuat.")
         return
-    st.download_button(
-        label, data=data, file_name=f"kutipan-{qid + 1}.png", mime="image/png", key=key)
+    st.download_button(label, data=data, file_name=f"kutipan-{qid + 1}.png", mime="image/png", key=key)
 
 
 # ----------------------------------------------------------------------------
@@ -550,10 +556,8 @@ def render_header() -> None:
     aktif = st.session_state.halaman
     jumlah_fav = len(st.session_state.favs)
 
-    kiri, tengah, kanan = st.columns(
-        [1.1, 3.4, 1.5], vertical_alignment="center")
-    kiri.markdown('<div class="brand">Catatan<br>Semangat</div>',
-                  unsafe_allow_html=True)
+    kiri, tengah, kanan = st.columns([1.1, 3.4, 1.5], vertical_alignment="center")
+    kiri.markdown('<div class="brand">Catatan<br>Semangat</div>', unsafe_allow_html=True)
     with tengah:
         with st.container(key="nav"):
             kolom = st.columns(len(HALAMAN))
@@ -577,8 +581,7 @@ def render_checklist(prefix: str) -> None:
     """Checklist misi. Status disimpan di st.session_state.misi agar tidak hilang saat pindah halaman."""
     for i, teks in enumerate(MISI):
         key = f"{prefix}_{i}"
-        st.checkbox(
-            teks, value=st.session_state.misi[i], key=key, on_change=ubah_misi, args=(i, key))
+        st.checkbox(teks, value=st.session_state.misi[i], key=key, on_change=ubah_misi, args=(i, key))
 
 
 def render_polaroid(keterangan: str | None = None) -> None:
@@ -641,8 +644,7 @@ def render_kontrol() -> None:
     )
     c1, c2, c3 = st.columns(3)
     c1.button("Kutipan Hari Ini", on_click=aksi_hari_ini, key="btn_hari_ini")
-    c2.button("Acak Kutipan", on_click=aksi_acak,
-              type="primary", key="btn_acak")
+    c2.button("Acak Kutipan", on_click=aksi_acak, type="primary", key="btn_acak")
     sudah = st.session_state.qid in st.session_state.favs
     c3.button(
         "Lepas dari Favorit" if sudah else "Simpan ke Favorit",
@@ -659,12 +661,10 @@ def halaman_kutipan() -> None:
     with kanan:
         render_polaroid()
         with st.container(key="misi"):
-            st.markdown('<div class="misi-title">Misi hari ini:</div>',
-                        unsafe_allow_html=True)
+            st.markdown('<div class="misi-title">Misi hari ini:</div>', unsafe_allow_html=True)
             render_checklist("home_misi")
             if all(st.session_state.misi):
-                st.markdown(
-                    '<div class="misi-done">Semua misi selesai, keren! ✿</div>', unsafe_allow_html=True)
+                st.markdown('<div class="misi-done">Semua misi selesai, keren! ✿</div>', unsafe_allow_html=True)
 
 
 # ----------------------------------------------------------------------------
@@ -675,8 +675,7 @@ def halaman_misi() -> None:
     total = len(MISI)
     persen = int(selesai / total * 100)
 
-    st.markdown('<div class="section-title">Misi Hari Ini</div>',
-                unsafe_allow_html=True)
+    st.markdown('<div class="section-title">Misi Hari Ini</div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="section-sub">Empat langkah kecil supaya hari belajarmu terasa berhasil. '
         'Misi di-reset otomatis setiap ganti hari.</div>',
@@ -686,8 +685,7 @@ def halaman_misi() -> None:
     kiri, kanan = st.columns([1.2, 1], gap="large")
     with kiri:
         with st.container(key="misipage"):
-            st.markdown(
-                '<div class="misi-title">Checklist belajar</div>', unsafe_allow_html=True)
+            st.markdown('<div class="misi-title">Checklist belajar</div>', unsafe_allow_html=True)
             render_checklist("page_misi")
         st.write("")
         st.markdown(
@@ -697,13 +695,11 @@ def halaman_misi() -> None:
             unsafe_allow_html=True,
         )
         if selesai == total:
-            st.markdown(
-                '<div class="misi-done">Semua misi selesai. Kamu hebat hari ini! ✿</div>', unsafe_allow_html=True)
+            st.markdown('<div class="misi-done">Semua misi selesai. Kamu hebat hari ini! ✿</div>', unsafe_allow_html=True)
         st.button("Reset Misi", on_click=reset_misi, key="reset_misi")
 
     with kanan:
-        st.markdown(
-            '<div class="section-title" style="font-size:2rem">Target belajarku</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-title" style="font-size:2rem">Target belajarku</div>', unsafe_allow_html=True)
         st.text_input(
             "Apa yang ingin kamu selesaikan hari ini?",
             value=st.session_state.target,
@@ -723,11 +719,9 @@ def halaman_misi() -> None:
                 unsafe_allow_html=True,
             )
         else:
-            st.markdown(
-                '<div class="empty" style="font-size:1.3rem">Tulis targetmu, lalu tekan Enter ✎</div>', unsafe_allow_html=True)
+            st.markdown('<div class="empty" style="font-size:1.3rem">Tulis targetmu, lalu tekan Enter ✎</div>', unsafe_allow_html=True)
 
-    st.markdown('<div class="section-title" style="font-size:2.2rem;margin-top:1.8rem">Tips belajar</div>',
-                unsafe_allow_html=True)
+    st.markdown('<div class="section-title" style="font-size:2.2rem;margin-top:1.8rem">Tips belajar</div>', unsafe_allow_html=True)
     kolom = st.columns(3, gap="large")
     warna = ["#d3ebd9", "#ffd3de", "#d1e2f7"]
     putar = [-1.5, 1.2, -0.8]
@@ -757,8 +751,7 @@ STICKY_PUTAR = [-2.0, 1.6, -1.1, 2.4]
 
 
 def halaman_favorit() -> None:
-    st.markdown('<div class="section-title">Tempelan Favorit</div>',
-                unsafe_allow_html=True)
+    st.markdown('<div class="section-title">Tempelan Favorit</div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="section-sub">Favoritmu tersimpan di tautan halaman ini, jadi tetap ada saat di-refresh. Simpan (bookmark) tautannya untuk membukanya lagi nanti.</div>',
         unsafe_allow_html=True,
@@ -770,8 +763,7 @@ def halaman_favorit() -> None:
             unsafe_allow_html=True,
         )
         st.write("")
-        st.button("Ke halaman Kutipan", on_click=buka_halaman,
-                  args=("Kutipan",), key="ke_kutipan")
+        st.button("Ke halaman Kutipan", on_click=buka_halaman, args=("Kutipan",), key="ke_kutipan")
         return
 
     if buat_png_kutipan is not None:
@@ -794,8 +786,7 @@ def halaman_favorit() -> None:
                     unsafe_allow_html=True,
                 )
                 tb1, tb2 = st.columns(2)
-                tb1.button(
-                    "Lepas", key=f"lepas_{qid}", on_click=aksi_lepas, args=(qid,))
+                tb1.button("Lepas", key=f"lepas_{qid}", on_click=aksi_lepas, args=(qid,))
                 if buat_png_kutipan is not None:
                     with tb2:
                         tombol_png(qid, f"png_{qid}", "PNG", pos)
@@ -806,16 +797,13 @@ def halaman_favorit() -> None:
     # --- PDF bergaya scrapbook ---
     if buat_pdf_favorit is None:
         if "pdf_favorit" in GALAT_PDF:
-            d1.warning(
-                "File pdf_favorit.py tidak ditemukan. Pastikan namanya persis pdf_favorit.py dan satu folder dengan app.py.")
+            d1.warning("File pdf_favorit.py tidak ditemukan. Pastikan namanya persis pdf_favorit.py dan satu folder dengan app.py.")
         else:
-            d1.warning(
-                "Paket reportlab belum terpasang. Jalankan: py -m pip install \"reportlab<5\" \"pillow<13\"")
+            d1.warning("Paket reportlab belum terpasang. Jalankan: py -m pip install \"reportlab<5\" \"pillow<13\"")
     else:
         try:
             d = tanggal_wib()
-            pdf = pdf_favorit_bytes(tuple(favs), NAMA_PEMBUAT, format_tanggal(
-                d), f"{d.day} {BULAN[d.month - 1]}")
+            pdf = pdf_favorit_bytes(tuple(favs), NAMA_PEMBUAT, format_tanggal(d), f"{d.day} {BULAN[d.month - 1]}")
             d1.download_button(
                 "Unduh Favorit (.pdf)",
                 data=pdf,
@@ -846,8 +834,7 @@ def halaman_favorit() -> None:
 # HALAMAN 4: TENTANG
 # ----------------------------------------------------------------------------
 def halaman_tentang() -> None:
-    st.markdown('<div class="section-title">Tentang Catatan Semangat</div>',
-                unsafe_allow_html=True)
+    st.markdown('<div class="section-title">Tentang Catatan Semangat</div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="section-sub">Sedikit cerita di balik halaman-halaman yang kamu lihat.</div>',
         unsafe_allow_html=True,
@@ -866,7 +853,7 @@ def halaman_tentang() -> None:
                 <p style="font-size:1.15rem;line-height:1.4;margin:0">
                   Catatan Semangat adalah aplikasi web sederhana yang memberi kutipan motivasi belajar,
                   baik kutipan harian yang berganti tiap hari maupun kutipan acak kapan pun kamu butuh dorongan.
-                  Aplikasi ini dibuat untuk membuat kalimat motivasi belajar agar terus semangat dengan "Generator Kutipan Motivasi Belajar Harian Acak".</p>
+                  Aplikasi ini dibuat untuk memberikan kalimat motivasi agar bisa terus semangat dalam belajar melalui "Generator Kutipan Motivasi Belajar Harian Acak".</p>
               </div>
             </div>"""),
             unsafe_allow_html=True,
